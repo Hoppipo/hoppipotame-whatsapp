@@ -1,5 +1,6 @@
 services:
   hoppipotame:
+    image: ghcr.io/hoppipo/hoppipotame-whatsapp:latest
     build: .
     container_name: hoppipotame
     restart: unless-stopped
