@@ -1,0 +1,24 @@
+{
+  "name": "hoppipotame",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "WhatsApp bot — sondage hebdomadaire de présentiel",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "list-groups": "node src/index.js --list-groups",
+    "send-now": "node src/index.js --send-now"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.9",
+    "dotenv": "^16.4.5",
+    "node-cron": "^3.0.3",
+    "pino": "^9.5.0",
+    "pino-pretty": "^11.3.0",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

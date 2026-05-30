@@ -1,0 +1,10 @@
+services:
+  hoppipotame:
+    build: .
+    container_name: hoppipotame
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./auth:/app/auth
+    stdin_open: true
+    tty: true
