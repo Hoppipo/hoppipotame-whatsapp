@@ -11,15 +11,25 @@ const GROUP_ID = process.env.GROUP_ID;
 const TZ = process.env.TZ || 'Europe/Paris';
 const CRON_EXPR = process.env.CRON_EXPR || '0 17 * * 5';
 
+async function printGroups(sock) {
+  const groups = await listGroups(sock);
+  console.log('\nGroupes auxquels tu participes :\n');
+  for (const { id, name } of groups) {
+    console.log(`  ${id}\t${name}`);
+  }
+  console.log('\nCopie l\'ID du groupe voulu dans GROUP_ID (.env).');
+}
+
 await connect({
   onReady: async (sock) => {
     if (MODE_LIST) {
-      const groups = await listGroups(sock);
-      console.log('\nGroupes auxquels tu participes :\n');
-      for (const { id, name } of groups) {
-        console.log(`  ${id}\t${name}`);
-      }
-      console.log('\nCopie l\'ID du groupe voulu dans GROUP_ID (.env).');
+      await printGroups(sock);
+      process.exit(0);
+    }
+
+    if (!GROUP_ID || GROUP_ID === '') {
+      console.log('GROUP_ID absent du .env. Voici les groupes disponibles :');
+      await printGroups(sock);
       process.exit(0);
     }
 
