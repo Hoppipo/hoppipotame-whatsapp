@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    // Node exécute les .ts en effaçant les types (strip-types), il ne compile pas.
+    // tsc ne sert donc qu'à la vérification : aucune émission de JS.
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+
+    "target": "esnext",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["esnext"],
+    "types": ["node"],
+
+    "strict": true,
+    // Impose un TS « effaçable » (pas d'enum/namespace/param-properties) :
+    // c'est la condition pour que le strip-types de Node fonctionne.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}

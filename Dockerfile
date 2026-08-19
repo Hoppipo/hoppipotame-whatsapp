@@ -15,4 +15,6 @@ COPY src ./src
 # L'état d'auth WhatsApp (QR/session) est persisté hors de l'image
 VOLUME ["/app/auth"]
 
-CMD ["node", "src/index.js"]
+# Node >= 22.18 exécute les .ts directement (strip-types). Aucune compilation :
+# la vérification de types se fait via `npm run typecheck` (hors image, en CI).
+CMD ["node", "src/index.ts"]

@@ -1,0 +1,32 @@
+services:
+  hoppipotame:
+    image: ghcr.io/hoppipo/hoppipotame-whatsapp:sha-c5cd516
+    container_name: hoppipotame
+    restart: unless-stopped
+    environment:
+      # ID du groupe WhatsApp cible (format xxxxxxxxxxxxxxxxxx@g.us).
+      # Laisse vide au 1er lancement, puis récupère-le (voir notes ci-dessous).
+      GROUP_ID: ""
+      TZ: "Europe/Paris"
+      # Cron : vendredi 17h (minute heure jour mois jour-semaine)
+      CRON_EXPR: "0 17 * * 5"
+      # LLM (Ollama, API compatible OpenAI). Le host "ollama" doit être
+      # résolvable sur le réseau Docker partagé (voir networks ci-dessous).
+      OLLAMA_URL: "http://ollama:11434"
+      OLLAMA_MODEL: "qwen2.5:3b"
+      BOT_SYSTEM_PROMPT: "Tu es Hoppipotame, un assistant WhatsApp serviable et concis. Réponds en français, en quelques phrases maximum."
+    volumes:
+      # Persiste la session WhatsApp pour ne pas re-scanner le QR à chaque redémarrage.
+      - hoppipotame_auth:/app/auth
+    stdin_open: true
+    tty: true
+    networks:
+      # Réseau partagé avec le conteneur Ollama pour résoudre "ollama".
+      - ollama_net
+
+networks:
+  ollama_net:
+    external: true
+
+volumes:
+  hoppipotame_auth:

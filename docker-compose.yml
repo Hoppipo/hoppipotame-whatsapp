@@ -1,11 +1,42 @@
+version: "3.8"
+
 services:
   hoppipotame:
     image: ghcr.io/hoppipo/hoppipotame-whatsapp:latest
-    build: .
-    container_name: hoppipotame
+    container_name: hoppipotame-whatsapp
     restart: unless-stopped
-    env_file: .env
+    environment:
+      # ID du groupe WhatsApp cible (format xxxxxxxxxxxxxxxxxx@g.us).
+      # Laisse vide au 1er lancement, puis récupère-le (voir notes ci-dessous).
+      GROUP_ID:
+      TZ: "Europe/Paris"
+      # Cron : vendredi 17h (minute heure jour mois jour-semaine)
+      CRON_EXPR: "0 17 * * 5"
     volumes:
-      - ./auth:/app/auth
+      # Persiste la session WhatsApp pour ne pas re-scanner le QR à chaque redémarrage.
+      - hoppipotame_auth:/app/auth
     stdin_open: true
     tty: true
+
+  ollama:
+    image: ollama/ollama
+    container_name: ollama
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "11434:11434"
+    restart: unless-stopped
+    environment:
+      - OLLAMA_NUM_PARALLEL=1
+      - OLLAMA_MAX_LOADED_MODELS=1
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [ gpu ]
+
+volumes:
+  hoppipotame_auth:
+  ollama:

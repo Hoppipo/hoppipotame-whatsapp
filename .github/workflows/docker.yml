@@ -11,7 +11,28 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  # Le runtime utilise le strip-types de Node (pas de compilation) : tsc ne sert
+  # qu'à vérifier les types. On bloque le build d'image si la vérif échoue.
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
   build:
+    needs: typecheck
     runs-on: ubuntu-latest
     permissions:
       contents: read
