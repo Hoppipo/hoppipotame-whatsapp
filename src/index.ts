@@ -4,6 +4,7 @@ import {connect, listenMentions, listGroups} from './whatsapp/whatsapp.ts';
 import {schedulePoll} from './whatsapp/poll/scheduler.ts';
 import {getNextWeekNumber} from './whatsapp/poll/week.ts';
 import {sendWeekPoll} from "./whatsapp/poll/sendWeekPoll.ts";
+import {sendWeekendMessage} from "./whatsapp/poll/sendWeekendMessage.ts";
 
 const args = new Set(process.argv.slice(2));
 const MODE_LIST = args.has('--list-groups');
@@ -32,6 +33,7 @@ await connect({
         if (MODE_SEND_NOW) {
             const week = getNextWeekNumber();
             console.log(`Envoi immédiat du sondage W${week}...`);
+            await sendWeekendMessage(sock, GROUP_ID!);
             await sendWeekPoll(sock, GROUP_ID!, week);
             process.exit(0);
         }

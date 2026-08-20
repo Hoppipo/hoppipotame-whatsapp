@@ -81,3 +81,38 @@ export async function askLLM(
     }
     return content;
 }
+
+const FALLBACK_WEEKEND_MESSAGE =
+    'Bravo pour cette semaine bien remplie ! 🎉 Profitez-en à fond ce week-end 🌞';
+
+/**
+ * Génère un message court félicitant la fin de semaine et invitant à profiter
+ * du week-end. Appel direct à Ollama (pas l'agent ReAct) : pas d'outils
+ * nécessaires, et on évite de polluer la mémoire de conversation du groupe.
+ * Retombe sur un message figé si Ollama échoue ou renvoie une réponse vide.
+ */
+export async function generateWeekendMessage(): Promise<string> {
+    try {
+        const llm = new ChatOllama({
+            baseUrl: OLLAMA_URL,
+            model: OLLAMA_MODEL,
+            temperature: 0.8,
+            numPredict: 240,
+        });
+
+        const result = await llm.invoke([
+            new HumanMessage(
+                'Écris un message court (1 à 2 phrases), chaleureux et motivant en ' +
+                'français, pour féliciter l\'équipe dont tu fais partie pour avoir terminé sa semaine de ' +
+                'travail et l\'inviter à profiter de son week-end. Pas de guillemets, ' +
+                'pas de signature.',
+            ),
+        ]);
+
+        const content = typeof result.content === 'string' ? result.content.trim() : '';
+        return content || FALLBACK_WEEKEND_MESSAGE;
+    } catch (err) {
+        console.error('Échec génération message de fin de semaine :', err instanceof Error ? err.message : err);
+        return FALLBACK_WEEKEND_MESSAGE;
+    }
+}
