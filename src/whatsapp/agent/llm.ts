@@ -42,7 +42,6 @@ async function buildAgent() {
         llm,
         tools,
         prompt: SYSTEM_PROMPT,
-        checkpointer,
     });
 }
 
