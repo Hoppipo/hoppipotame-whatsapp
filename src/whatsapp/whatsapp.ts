@@ -9,15 +9,33 @@ import {
 import qrcode from 'qrcode-terminal';
 import pino from 'pino';
 import {askLLM} from './agent/llm.ts';
+import {describeError} from './errors.ts';
 
 const logger = pino({ level: 'warn' });
 
 interface ConnectOptions {
+  /** Appelé à CHAQUE connexion (y compris après une reconnexion) avec le nouveau socket. */
   onReady?: (sock: WASocket) => void | Promise<void>;
+  /** Appelé UNE SEULE FOIS, à la toute première connexion (idéal pour créer le cron). */
+  onFirstReady?: () => void | Promise<void>;
   authDir?: string;
 }
 
-export async function connect({ onReady, authDir = 'auth' }: ConnectOptions): Promise<WASocket> {
+/** Socket actuellement ouvert. Remplacé à chaque reconnexion. */
+let currentSock: WASocket | undefined;
+let firstReadyDone = false;
+
+/**
+ * Renvoie le socket WhatsApp ouvert en ce moment.
+ * À utiliser dans le cron et partout où on envoie un message « plus tard »,
+ * au lieu de garder une référence à un socket qui a pu être fermé depuis.
+ */
+export function getSocket(): WASocket {
+  if (!currentSock) throw new Error('WhatsApp non connecté pour le moment');
+  return currentSock;
+}
+
+export async function connect({ onReady, onFirstReady, authDir = 'auth' }: ConnectOptions): Promise<WASocket> {
   const { state, saveCreds } = await useMultiFileAuthState(authDir);
   const { version } = await fetchLatestBaileysVersion();
 
@@ -26,11 +44,14 @@ export async function connect({ onReady, authDir = 'auth' }: ConnectOptions): Pr
     auth: state,
     logger,
     browser: ['Hoppipotame', 'Chrome', '1.0.0'],
+    // Les « init queries » expirent parfois au démarrage (erreur « Timed Out »
+    // dans les logs) : on laisse plus de temps au serveur pour répondre.
+    defaultQueryTimeoutMs: 120_000,
   });
 
   sock.ev.on('creds.update', saveCreds);
 
-  sock.ev.on('connection.update', (update) => {
+  sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update;
 
     if (qr) {
@@ -40,17 +61,34 @@ export async function connect({ onReady, authDir = 'auth' }: ConnectOptions): Pr
 
     if (connection === 'open') {
       console.log('Connecté à WhatsApp.');
-      onReady?.(sock);
+      currentSock = sock;
+      try {
+        if (!firstReadyDone) {
+          firstReadyDone = true;
+          await onFirstReady?.();
+        }
+        await onReady?.(sock);
+      } catch (err) {
+        console.error('Erreur dans onReady :', describeError(err));
+      }
     }
 
     if (connection === 'close') {
+      if (currentSock === sock) currentSock = undefined;
+      // Ce socket est mort : on détache ses écouteurs pour ne rien laisser traîner.
+      sock.ev.removeAllListeners('messages.upsert');
+
       // L'erreur Baileys est une Boom : on lit son statusCode de façon structurelle.
       const code = (lastDisconnect?.error as { output?: { statusCode?: number } } | undefined)
         ?.output?.statusCode;
       const loggedOut = code === DisconnectReason.loggedOut;
       console.log(`Déconnecté (code=${code}). ${loggedOut ? 'Session expirée, supprime auth/ et relance.' : 'Reconnexion...'}`);
       if (!loggedOut) {
-        setTimeout(() => connect({ onReady, authDir }), 3000);
+        setTimeout(() => {
+          connect({ onReady, onFirstReady, authDir }).catch((err) =>
+            console.error('Échec reconnexion :', describeError(err)),
+          );
+        }, 3000);
       } else {
         process.exit(1);
       }
@@ -92,6 +130,7 @@ function mentionedJids(message: proto.IMessage | null | undefined): string[] {
 /**
  * Écoute les messages entrants et répond via le LLM quand le bot est tagué.
  * Limité au groupe `groupId` si fourni, sinon répond partout où il est mentionné.
+ * À appeler dans `onReady` : les écouteurs sont liés au socket passé en paramètre.
  */
 export function listenMentions(sock: WASocket, { groupId }: { groupId?: string } = {}): void {
   // Le bot possède deux identités : son JID téléphone (@s.whatsapp.net) et son
@@ -132,7 +171,7 @@ export function listenMentions(sock: WASocket, { groupId }: { groupId?: string }
           console.log(`[LLM] Demande à LLM pour "${prompt}"`);
           reply = await askLLM(prompt, { threadId: remoteJid });
         } catch (err) {
-          console.error('Échec appel LLM :', err instanceof Error ? err.message : err);
+          console.error('Échec appel LLM :', describeError(err));
           reply = '😵 Désolé, je n\'arrive pas à joindre mon cerveau pour le moment.';
         }
 
