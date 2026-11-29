@@ -44,7 +44,7 @@ await connect({
             process.exit(0);
         }
 
-        schedulePoll(sock, {groupId: GROUP_ID, cronExpr: CRON_EXPR, timezone: TZ});
+        schedulePoll({groupId: GROUP_ID, cronExpr: CRON_EXPR, timezone: TZ});
         listenMentions(sock, {groupId: GROUP_ID});
     },
 });

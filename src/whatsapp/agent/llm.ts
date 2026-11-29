@@ -5,6 +5,7 @@ import {createReactAgent} from '@langchain/langgraph/prebuilt';
 import {HumanMessage} from '@langchain/core/messages';
 import type {StructuredToolInterface} from '@langchain/core/tools';
 import {getCurrentDate} from "./tools/date.tool.ts";
+import {describeError} from "../errors.ts";
 
 const OLLAMA_URL = process.env.OLLAMA_URL || 'http://ollama:11434';
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL || 'qwen2.5:3b';
@@ -111,7 +112,7 @@ export async function generateWeekendMessage(): Promise<string> {
         const content = typeof result.content === 'string' ? result.content.trim() : '';
         return content || FALLBACK_WEEKEND_MESSAGE;
     } catch (err) {
-        console.error('Échec génération message de fin de semaine :', err instanceof Error ? err.message : err);
+        console.error(`Échec génération message de fin de semaine (Ollama : ${OLLAMA_URL}) :`, describeError(err));
         return FALLBACK_WEEKEND_MESSAGE;
     }
 }
