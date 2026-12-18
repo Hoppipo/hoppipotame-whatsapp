@@ -56,6 +56,7 @@ class HttpError extends Error {
 /**
  * Petite API HTTP du bot.
  *   GET  /health  → état de la connexion WhatsApp (sans authentification)
+ *   GET  /groups  → liste des groupes dont le bot fait partie (Bearer token requis)
  *   POST /polls   → crée un sondage dans un groupe (Bearer token requis)
  */
 export function startApiServer({port, token, defaultGroupId, getSocket}: ApiServerOptions): Server {
@@ -66,6 +67,26 @@ export function startApiServer({port, token, defaultGroupId, getSocket}: ApiServ
                 let whatsapp = 'connected';
                 try { getSocket(); } catch { whatsapp = 'disconnected'; }
                 return sendJson(res, 200, {status: 'ok', whatsapp});
+            }
+
+            if (url.pathname === '/groups') {
+                if (req.method !== 'GET') {
+                    res.setHeader('Allow', 'GET');
+                    return sendJson(res, 405, {error: 'Méthode non autorisée.'});
+                }
+                if (!isAuthorized(req, token)) {
+                    return sendJson(res, 401, {error: 'Non autorisé.'});
+                }
+                let sock: WASocket;
+                try {
+                    sock = getSocket();
+                } catch {
+                    return sendJson(res, 503, {error: 'WhatsApp non connecté pour le moment.'});
+                }
+                const groups = Object.values(await sock.groupFetchAllParticipating())
+                    .map((g) => ({id: g.id, name: g.subject, participants: g.participants?.length ?? 0}))
+                    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+                return sendJson(res, 200, {groups});
             }
 
             if (url.pathname === '/polls') {

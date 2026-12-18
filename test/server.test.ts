@@ -11,6 +11,10 @@ const fakeSock = {
         sent.push({jid, content});
         return {key: {id: 'MSG1', remoteJid: jid}};
     },
+    groupFetchAllParticipating: async () => ({
+        '2@g.us': {id: '2@g.us', subject: 'Zèbres', participants: [{id: 'a'}, {id: 'b'}]},
+        '1@g.us': {id: '1@g.us', subject: 'Bureau', participants: [{id: 'a'}]},
+    }),
 } as unknown as WASocket;
 
 const server = startApiServer({
@@ -64,6 +68,23 @@ test('POST /polls renvoie 503 si WhatsApp est déconnecté', async () => {
     connected = false;
     assert.equal((await post({name: 'Q', values: ['a', 'b']})).status, 503);
     connected = true;
+});
+
+test('GET /groups liste les groupes triés par nom', async () => {
+    const res = await fetch(`${base}/groups`, {headers: {Authorization: 'Bearer secret'}});
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), {groups: [
+        {id: '1@g.us', name: 'Bureau', participants: 1},
+        {id: '2@g.us', name: 'Zèbres', participants: 2},
+    ]});
+});
+
+test('GET /groups exige le jeton et une connexion WhatsApp', async () => {
+    assert.equal((await fetch(`${base}/groups`)).status, 401);
+    connected = false;
+    assert.equal((await fetch(`${base}/groups`, {headers: {Authorization: 'Bearer secret'}})).status, 503);
+    connected = true;
+    assert.equal((await fetch(`${base}/groups`, {method: 'POST', headers: {Authorization: 'Bearer secret'}})).status, 405);
 });
 
 test('route inconnue et mauvaise méthode', async () => {
