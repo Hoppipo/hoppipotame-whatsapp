@@ -12,6 +12,11 @@ services:
       TZ: "Europe/Paris"
       # Cron : vendredi 17h (minute heure jour mois jour-semaine)
       CRON_EXPR: "0 17 * * 5"
+      # API HTTP de création de sondages (désactivée si API_TOKEN est vide).
+      API_PORT: "3000"
+      API_TOKEN: ""
+    ports:
+      - "3000:3000"
     volumes:
       # Persiste la session WhatsApp pour ne pas re-scanner le QR à chaque redémarrage.
       - hoppipotame_auth:/app/auth

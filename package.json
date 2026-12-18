@@ -9,7 +9,8 @@
     "start": "node src/index.ts",
     "list-groups": "node src/index.ts --list-groups",
     "send-now": "node src/index.ts --send-now",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@langchain/core": "^1.1.48",
